@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Resources - MIU Connect</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <!--Sidebar Navigation-->
+    <aside>
+        <div class="logo-area">
+            MIU Connect
+        </div>
+        <ul class="nav-links">
+            <li><a href="/">Dashboard</a></li>
+            <li><a href="/booking">Book Consultation</a></li>
+            <li><a href="/my-bookings">My Bookings</a></li>
+            <li><a href="/resources" class="active">Resources</a></li>
+            <li><a href="/messages">Messages</a></li>
+            <li><a href="/profile">Profile Settings</a></li>
+        </ul>
+    </aside>
+    <!--Main Content Area-->
+    <div class="main-content">
+        <header>
+            <div class="user-welcome">
+                <h1>Course Resources & Materials</h1>
+                <p>Access verified lecture notes, assignments, and reading materials</p>
+            </div>
+        </header>
+        <div class="dashboard-grid">
+            {% for res in resources %}
+            <div class="card">
+                <h3>{{ res[2] }}</h3>
+                <p><strong>Title:</strong> {{ res[1] }}</p>
+                <p><strong>File:</strong> {{ res[3] }}</p>
+                <a href="{{ url_for('static', filename='files/' + res[3]) }}" class="btn" download>Download File</a>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</body>
+</html>

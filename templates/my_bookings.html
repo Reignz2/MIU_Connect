@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My Bookings - MIU connect</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <aside>
+        <div class="logo-area">
+            MIU Connect
+        </div>
+        <ul class="nav-links">
+            <li><a href="/">Dashboard</a></li>
+            <li><a href="/booking">Book Consultation</a></li>
+            <li><a href="/my-bookings" class="active">My Bookings</a></li>
+            <li><a href="/resources">Resources</a></li>
+            <li><a href="/messages">Messages</a></li>
+            <li><a href="/profile">Profile Settings</a></li>
+        </ul>
+    </aside>
+    <div class="main-content">
+        <h2>My Scheduled Consultations</h2>
+        <div class="form-container">
+            {% if bookings %}
+                <table style="width: 100%; border-collapse: collapse;">
+                    <thead>
+                        <tr style="border-bottom: 2px solid #ccc; text-align: left;">
+                            <th style="padding: 10px;">Lecturer</th>
+                            <th style="padding: 10px;">Date</th>
+                            <th style="padding: 10px;">Reason</th>
+                            <th style="padding: 10px;">Booked On</th>
+                            <th style="padding: 10px;">Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for row in bookings %}
+                        <tr style="border-bottom: 1px solid #eee;">
+                            <td style="padding: 10px;">{{ row[1] }}</td>
+                            <td style="padding: 10px;">{{ row[2] }}</td>
+                            <td style="padding: 10px;">{{ row[3] }}</td>
+                            <td style="padding: 10px;">{{ row[4] }}</td>
+                            <td style="padding: 10px;">
+                                <form action="/delete-booking/{{ row[0] }}" method="POST" onsubmit="return confirm('Are you sure you want to cancel this booking?');">
+                                    <button type="submit" style="background-color: #dc3545; color: white; border: none; padding: 6px 12px; border-radius: 4px; cursor: pointer;">Cancel</button>
+                                </form>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            {% else %}
+                <p>No consultation bookings found yet.</p>
+            {% endif %}
+        </div>
+    </div>
+</body>
+</html>

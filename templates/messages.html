@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MIU Connect - Messages & Announcements</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>    
+<body>
+    <!--sidebar Navigation-->
+    <aside>
+        <div class="logo-area">
+            MIU Connect
+        </div>
+        <ul class="nav-links">
+            <li><a href="/">Dashboard</a></li>
+            <li><a href="/booking">Book Consultation</a></li>
+            <li><a href="/my-bookings">My Bookings</a></li>
+            <li><a href="/resources">Resources</a></li>
+            <li><a href="/messages" class="active">Messages</a></li>
+            <li><a href="/profile">Profile Settings</a></li>
+        </ul>
+    </aside>
+    <!--Main Content Area-->
+    <div class="main-content">
+        <header>
+            <div class="user-welcome">
+                <h1>Faculty Messages & Announcements</h1>
+                <p>Stay updated with department notices and lecturer chats</p>
+            </div>
+        </header>
+        <div class="dashboard-grid">
+            <!--Message Item 1-->
+            <div class="card">
+                <h3>Mid-term Exam Schedule Update</h3>
+                <p><strong>From: </strong>Office of the Academic Registrar</p>
+                <p>Please note that the upcoming Tear 2 semester exams have been adjusted to start next week Monday. Check your department portal for full timetable</p>
+                <small style="color: #666;">Yesterday, 40:30 PM</small>
+            </div>
+            <!--Message Item 2-->
+            <div class="card">
+                <h3>Software Engineering Group Brief</h3>
+                <p><strong>From: </strong>Dr. Jill</p>
+                <p>Ensure all project proposals for the 10th-anniversary exhibition are submitted through the GRC office before the deadline.</p>
+                <small style="color: #666;">Oct 6, 10:15 AM</small>
+            </div>
+            <!--Message Item 3-->
+            <div class="card">
+                <h3>Networking Lab Consultation Change</h3>
+                <p><strong>From: </strong>Mr. Twaha</p>
+                <p>Today's afternoon consultation session has been moved to Thursday due to the Cisco Packet practical workshop session.</p>
+                <small style="color: #666;">Oct 5, 9:00 AM</small>
+            </div>
+        </div>
+    </div>
+</body>
+</html>

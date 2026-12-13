@@ -1,0 +1,4 @@
+__pycache__/
+*.pyc
+miu_connect.db
+.env

@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MIU Connect - Book Consultation</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>    
+<body>
+    <!--sidebar Navigation-->
+    <aside>
+        <div class="logo-area">
+            MIU Connect
+        </div>
+        <ul class="nav-links">
+            <li><a href="/">Dashboard</a></li>
+            <li><a href="/booking" class="active">Book Consultation</a></li>
+            <li><a href="/my-bookings">My Bookings</a></li>
+            <li><a href="/resources">Resources</a></li>
+            <li><a href="/messages">Messages</a></li>
+            <li><a href="/profile">Profile Settings</a></li>
+        </ul>
+    </aside>
+    <!-- Main Content Area-->
+    <div class="main-content">
+        <header>
+            <div class="user-welcome">
+                <h1>Book a Consultation</h1>
+                <p>Schedule a session with your department lecturers</p>
+            </div>
+        </header>
+        <div class="dashboard-grid">
+            <div class="form-container">
+                <h2>Consultation Request form</h2>
+                {% if success %}
+                    <div style="background-color: #d4edda; color: #155724; padding: 12px; margin-bottom: 20px; border-radius: 4px; border: 1px solid #c3e6cb;">
+                        Consultation Booked successfully!
+                    </div>
+                {% endif %}
+                <form action="/booking" method="POST">
+                    <div class="form-group">
+                        <label for="lecturer">Select Lecturer</label>
+                        <select name="lecturer" id="lecturer" required>
+                            <option value="">--Choose a Lecturer--</option>
+                            {% for lec in lecturers %}
+                                <option value="{{ lec.id }}">{{ lec.name }}</option>
+                            {% endfor %}
+                        </select>                         
+                    </div>
+                    <div class="form-group">
+                        <label for="date">Preferred Date</label>
+                        <input type="date" name="date" id="date" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="time">Preferred Time Slot</label>
+                        <select name="time" id="time" required>
+                            <option value="">--Choose Time Slot--</option>
+                            <option value="10:00">10:00 AM - 11:00 AM</option>
+                            <option value="14:00">2:00 PM - 3:00 PM</option>
+                            <option value="16:00">4:00 PM - 5:00 PM</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="reason">Reason for Consultation</label>
+                        <textarea id="reason" name="reason" placeholder="Briefly describe what you need help with (e.g., project guidance, assignment clarification)..." required></textarea>
+                    </div>
+                    <button type="submit" class="btn">Submit Booking</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</body>
+</html>
