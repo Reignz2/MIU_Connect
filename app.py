@@ -115,7 +115,32 @@ def init_db():
         )
     ''')
 
-    # 5. Student Profile table
+    # 5. Project Teams / Groups table
+    cursor.execute('''
+        CREATE TABLE IF NOT EXISTS groups (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            group_name TEXT NOT NULL,
+            course TEXT NOT NULL,
+            members TEXT NOT NULL,
+            topic TEXT NOT NULL,
+            created_at TEXT NOT NULL
+        )
+    ''')
+
+    cursor.execute('SELECT COUNT(*) FROM groups')
+    if cursor.fetchone()[0] == 0:
+        cursor.execute(
+            'INSERT INTO groups (group_name, course, members, topic, created_at) VALUES (?, ?, ?, ?, ?)',
+            (
+                'Group 29 - NetOps',
+                'Computer Networks',
+                'Kazibwe Amuza, Nakibirige Faridah, Kizito Shafik, Waiswa Umar',
+                'Enterprise VLSM Subnetting & Routing Simulation',
+                'Dec 16, 2026'
+            )
+        )
+
+    # 6. Student Profile table
     cursor.execute('''
         CREATE TABLE IF NOT EXISTS profile (
             id INTEGER PRIMARY KEY CHECK (id = 1),
@@ -269,6 +294,43 @@ def delete_message(msg_id):
     conn.commit()
     conn.close()
     return redirect(url_for('messages'))
+
+
+@app.route('/groups', methods=['GET', 'POST'])
+def groups():
+    conn = get_db()
+    cursor = conn.cursor()
+    created = False
+
+    if request.method == 'POST':
+        group_name = request.form.get('group_name', '').strip()
+        course = request.form.get('course', '').strip()
+        members = request.form.get('members', '').strip()
+        topic = request.form.get('topic', '').strip()
+
+        if group_name and course and members and topic:
+            created_at = datetime.now().strftime('%b %d, %Y')
+            cursor.execute(
+                'INSERT INTO groups (group_name, course, members, topic, created_at) VALUES (?, ?, ?, ?, ?)',
+                (group_name, course, members, topic, created_at)
+            )
+            conn.commit()
+            created = True
+
+    cursor.execute('SELECT id, group_name, course, members, topic, created_at FROM groups ORDER BY id DESC')
+    all_groups = cursor.fetchall()
+    conn.close()
+    return render_template('groups.html', groups=all_groups, created=created)
+
+
+@app.route('/delete-group/<int:group_id>', methods=['POST'])
+def delete_group(group_id):
+    conn = get_db()
+    cursor = conn.cursor()
+    cursor.execute('DELETE FROM groups WHERE id = ?', (group_id,))
+    conn.commit()
+    conn.close()
+    return redirect(url_for('groups'))
 
 
 @app.route('/profile', methods=['GET', 'POST'])
