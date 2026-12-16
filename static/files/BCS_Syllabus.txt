@@ -1,0 +1,7 @@
+MIU Connect - Bachelor of Computer Science (BCS) Course Outline
+==============================================================
+Module: Web Systems & Database Integration
+Topics:
+- HTML5, CSS3, and responsive student interfaces
+- Python Flask routing, form handling, and session management
+- SQLite schema design, CRUD operations, and booking integrity

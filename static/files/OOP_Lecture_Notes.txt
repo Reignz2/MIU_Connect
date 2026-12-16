@@ -1,0 +1,6 @@
+MIU Connect - Object-Oriented & Systems Notes
+============================================
+Key Concepts:
+- Modular code organization and reusable components
+- Input validation and preventing duplicate/conflicting records
+- Version control workflows with Git and GitHub
