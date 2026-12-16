@@ -30,30 +30,37 @@
             </div>
         </header>
         <div class="dashboard-grid">
-            <h2>Student Information</h2>
-            <form>
-                <div class="form-group">
-                    <label for="fullname">Full Name</label>
-                    <input type="text" id="fullname" placeholder="e.g., Kazibwe Hamza">
-                </div>
-                <div class="form-group">
-                    <label for="email">University Email</label>
-                    <input type="email" id="email" placeholder="e.g., kazibwe.hamza@miu.ac.ug">
-                </div>
-                <div class="form-group">
-                    <label for="program">Degree Program</label>
-                    <input type="text" id="program" placeholder="e.g., Bachelor of Computer Science (Weekend Program)" readonly>
-                </div>
-                <div class="form-group">
-                    <label for="year">Current Year & Semester</label>
-                    <input type="text" id="year" placeholder="e.g., Year 2, Semester 1" readonly>
-                </div>
-                <div class="form-group">
-                    <label for="password">Password</label>
-                    <input type="password" id="password" placeholder="Enter new password to update">
-                </div>
-                <button type="submit" class="btn">Save Changes</button>
-            </form>
+            <div class="form-container">
+                <h2>Student Information</h2>
+                {% if saved %}
+                    <div style="background-color: #d4edda; color: #155724; padding: 12px; margin-bottom: 20px; border-radius: 4px; border: 1px solid #c3e6cb;">
+                        Profile updated successfully!
+                    </div>
+                {% endif %}
+                <form action="/profile" method="POST">
+                    <div class="form-group">
+                        <label for="fullname">Full Name</label>
+                        <input type="text" id="fullname" name="fullname" value="{{ student['fullname'] if student else '' }}" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="email">University Email</label>
+                        <input type="email" id="email" name="email" value="{{ student['email'] if student else '' }}" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="program">Degree Program</label>
+                        <input type="text" id="program" name="program" value="{{ student['program'] if student else '' }}" readonly>
+                    </div>
+                    <div class="form-group">
+                        <label for="year">Current Year & Semester</label>
+                        <input type="text" id="year" name="year" value="{{ student['year_sem'] if student else '' }}" readonly>
+                    </div>
+                    <div class="form-group">
+                        <label for="password">Password</label>
+                        <input type="password" id="password" name="password" placeholder="Enter new password to update">
+                    </div>
+                    <button type="submit" class="btn">Save Changes</button>
+                </form>
+            </div>
         </div>
     </div>
 </body>

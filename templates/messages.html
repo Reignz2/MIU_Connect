@@ -5,9 +5,9 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>MIU Connect - Messages & Announcements</title>
     <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
-</head>    
+</head>
 <body>
-    <!--sidebar Navigation-->
+    <!--Sidebar Navigation-->
     <aside>
         <div class="logo-area">
             MIU Connect
@@ -26,30 +26,71 @@
         <header>
             <div class="user-welcome">
                 <h1>Faculty Messages & Announcements</h1>
-                <p>Stay updated with department notices and lecturer chats</p>
+                <p>Read department notices and send direct academic inquiries to your lecturers</p>
             </div>
         </header>
+
+        <h2 style="margin-bottom: 12px;">Department Announcements</h2>
         <div class="dashboard-grid">
-            <!--Message Item 1-->
+            {% for msg in messages %}
             <div class="card">
-                <h3>Mid-term Exam Schedule Update</h3>
-                <p><strong>From: </strong>Office of the Academic Registrar</p>
-                <p>Please note that the upcoming Tear 2 semester exams have been adjusted to start next week Monday. Check your department portal for full timetable</p>
-                <small style="color: #666;">Yesterday, 40:30 PM</small>
+                <h3>{{ msg['title'] }}</h3>
+                <p><strong>From: </strong>{{ msg['sender'] }}</p>
+                <p>{{ msg['body'] }}</p>
+                <small style="color: #666;">{{ msg['posted_at'] }}</small>
             </div>
-            <!--Message Item 2-->
-            <div class="card">
-                <h3>Software Engineering Group Brief</h3>
-                <p><strong>From: </strong>Dr. Jill</p>
-                <p>Ensure all project proposals for the 10th-anniversary exhibition are submitted through the GRC office before the deadline.</p>
-                <small style="color: #666;">Oct 6, 10:15 AM</small>
+            {% endfor %}
+        </div>
+
+        <div class="dashboard-grid" style="margin-top: 25px;">
+            <div class="form-container">
+                <h2>Send Message to a Lecturer</h2>
+                {% if sent %}
+                    <div style="background-color: #d4edda; color: #155724; padding: 12px; margin-bottom: 20px; border-radius: 4px; border: 1px solid #c3e6cb;">
+                        Message sent to lecturer successfully!
+                    </div>
+                {% endif %}
+                <form action="/messages" method="POST">
+                    <div class="form-group">
+                        <label for="recipient">Select Lecturer</label>
+                        <select name="recipient" id="recipient" required>
+                            <option value="">--Choose a Lecturer--</option>
+                            {% for lec in lecturers %}
+                                <option value="{{ lec.name }}">{{ lec.name }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="subject">Subject</label>
+                        <input type="text" id="subject" name="subject" placeholder="e.g., Question about Database Normalization Assignment" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="body">Message</label>
+                        <textarea id="body" name="body" placeholder="Write your academic inquiry or consultation follow-up note..." required></textarea>
+                    </div>
+                    <button type="submit" class="btn">Send Message</button>
+                </form>
             </div>
-            <!--Message Item 3-->
-            <div class="card">
-                <h3>Networking Lab Consultation Change</h3>
-                <p><strong>From: </strong>Mr. Twaha</p>
-                <p>Today's afternoon consultation session has been moved to Thursday due to the Cisco Packet practical workshop session.</p>
-                <small style="color: #666;">Oct 5, 9:00 AM</small>
+
+            <div class="form-container">
+                <h2>My Sent Messages</h2>
+                {% if sent_messages %}
+                    {% for item in sent_messages %}
+                    <div style="border-bottom: 1px solid #eee; padding: 12px 0;">
+                        <p style="margin-bottom: 4px;"><strong>To:</strong> {{ item['recipient'] }}</p>
+                        <p style="margin-bottom: 4px;"><strong>Subject:</strong> {{ item['subject'] }}</p>
+                        <p style="color: #444; margin-bottom: 6px;">{{ item['body'] }}</p>
+                        <div style="display: flex; justify-content: space-between; align-items: center;">
+                            <small style="color: #666;">Sent: {{ item['sent_at'] }}</small>
+                            <form action="/delete-message/{{ item['id'] }}" method="POST" onsubmit="return confirm('Delete this sent message?');">
+                                <button type="submit" style="background-color: #dc3545; color: white; border: none; padding: 4px 10px; border-radius: 4px; cursor: pointer;">Delete</button>
+                            </form>
+                        </div>
+                    </div>
+                    {% endfor %}
+                {% else %}
+                    <p style="color: #666;">No messages sent yet. Use the form to message a lecturer.</p>
+                {% endif %}
             </div>
         </div>
     </div>

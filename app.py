@@ -1,123 +1,301 @@
 import sqlite3
+from datetime import date as dt_date, datetime
 from flask import Flask, render_template, request, redirect, url_for
+
 app = Flask(__name__)
 
+DB_NAME = 'miu_connect.db'
+
+LECTURERS = [
+    {"id": "Mr-Kalinaki-Hussein", "name": "Mr. Kalinaki Hussein (Database Systems)"},
+    {"id": "Dr-Jill", "name": "Dr. Jill (Operating Systems, Computer Repair and Maintainance)"},
+    {"id": "Mrs-Rahmah", "name": "Mrs. Rahmah (Computational Mathematics)"},
+    {"id": "Mr-Daglous", "name": "Mr. Daglous (Structured Programming)"},
+    {"id": "Mr-Micheal", "name": "Mr. Micheal (Discrete Mathematics, System Analysis and Design)"},
+    {"id": "Eng-Mubiru", "name": "Eng. Mubiru (Web Design Using Asp.Net)"},
+    {"id": "Mr-Ivan", "name": "Mr. Ivan (Web Designing, Embedded Systems)"},
+    {"id": "Mrs-Charlotte", "name": "Mrs. Charlotte (Research Methodolgy)"},
+    {"id": "Mr-Emmanuel", "name": "Mr. Emmanuel (Computer Literacy)"},
+    {"id": "Mr-Kenneth", "name": "Mr. Kenneth (Python)"},
+    {"id": "Mr-Buyondo-Hamza", "name": "Mr. Buyondo Hamza (Entrepreneurship)"},
+    {"id": "Mr-Arafat", "name": "Mr. Arafat SSekitto (Probability and Statistics)"},
+    {"id": "Mr-Mulangira", "name": "Mr. Mulangira (Communication Skills)"}
+]
+
+
+def get_db():
+    conn = sqlite3.connect(DB_NAME)
+    conn.row_factory = sqlite3.Row
+    return conn
+
+
 def init_db():
-    conn = sqlite3.connect('miu_connect.db')
+    conn = get_db()
     cursor = conn.cursor()
+
+    # 1. Bookings table
     cursor.execute('''
         CREATE TABLE IF NOT EXISTS bookings (
-              id INTEGER PRIMARY KEY AUTOINCREMENT,
-              lecturer TEXT NOT NULL,
-              date TEXT NOT NULL,
-              time_slot TEXT,
-              reason TEXT NOT NULL,
-              created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-              )
-        ''')
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            lecturer TEXT NOT NULL,
+            date TEXT NOT NULL,
+            time_slot TEXT,
+            reason TEXT NOT NULL,
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        )
+    ''')
+
+    # 2. Resources table
     cursor.execute('''
         CREATE TABLE IF NOT EXISTS resources (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             title TEXT NOT NULL,
             course TEXT NOT NULL,
             filename TEXT NOT NULL
-            )
-        ''')
+        )
+    ''')
 
     cursor.execute('SELECT COUNT(*) FROM resources')
     if cursor.fetchone()[0] == 0:
         sample_resources = [
-            ('Operating Systems Past Papers 2025', 'Computer science', 'os_past_papers.pdf'),
-            ('Database Normalization Guide', 'Database Systems', 'db_normalization.pdf'),
-            ('Cisco VLSM Subnetting Cheat Sheet', 'Computer Networks', 'vlsm_guide.pdf')
+            ('BCS Web Systems & Database Syllabus', 'Computer Science', 'BCS_Syllabus.txt'),
+            ('Object-Oriented & Systems Lecture Notes', 'Software Engineering', 'OOP_Lecture_Notes.txt')
         ]
-        cursor.executemany('INSERT INTO resources (title, course, filename) VALUES (?, ?, ?)', sample_resources)
+        cursor.executemany(
+            'INSERT INTO resources (title, course, filename) VALUES (?, ?, ?)',
+            sample_resources
+        )
+
+    # 3. Faculty Announcements table
+    cursor.execute('''
+        CREATE TABLE IF NOT EXISTS messages (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            title TEXT NOT NULL,
+            sender TEXT NOT NULL,
+            body TEXT NOT NULL,
+            posted_at TEXT NOT NULL
+        )
+    ''')
+
+    cursor.execute('SELECT COUNT(*) FROM messages')
+    if cursor.fetchone()[0] == 0:
+        sample_messages = [
+            (
+                'Mid-term Exam Schedule Update',
+                'Office of the Academic Registrar',
+                'Please note that the upcoming Year 2 semester exams have been adjusted to start next week Monday. Check your department portal for the full timetable.',
+                'Yesterday, 4:30 PM'
+            ),
+            (
+                'Software Engineering Group Brief',
+                'Dr. Jill',
+                'Ensure all project proposals for the 10th-anniversary exhibition are submitted through the GRC office before the deadline.',
+                'Oct 6, 10:15 AM'
+            ),
+            (
+                'Networking Lab Consultation Change',
+                'Mr. Twaha',
+                "Today's afternoon consultation session has been moved to Thursday due to the Cisco Packet Tracer practical workshop session.",
+                'Oct 5, 9:00 AM'
+            )
+        ]
+        cursor.executemany(
+            'INSERT INTO messages (title, sender, body, posted_at) VALUES (?, ?, ?, ?)',
+            sample_messages
+        )
+
+    # 4. Student-to-Lecturer Direct Messages table
+    cursor.execute('''
+        CREATE TABLE IF NOT EXISTS student_messages (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            recipient TEXT NOT NULL,
+            subject TEXT NOT NULL,
+            body TEXT NOT NULL,
+            sent_at TEXT NOT NULL
+        )
+    ''')
+
+    # 5. Student Profile table
+    cursor.execute('''
+        CREATE TABLE IF NOT EXISTS profile (
+            id INTEGER PRIMARY KEY CHECK (id = 1),
+            fullname TEXT NOT NULL,
+            email TEXT NOT NULL,
+            program TEXT NOT NULL,
+            year_sem TEXT NOT NULL
+        )
+    ''')
+
+    cursor.execute('SELECT COUNT(*) FROM profile')
+    if cursor.fetchone()[0] == 0:
+        cursor.execute(
+            'INSERT INTO profile (id, fullname, email, program, year_sem) VALUES (1, ?, ?, ?, ?)',
+            (
+                'Kazibwe Amuza',
+                'kazibwe.amuza@miu.ac.ug',
+                'Bachelor of Computer Science (Weekend Program)',
+                'Year 2, Semester 1'
+            )
+        )
+
     conn.commit()
     conn.close()
+
 
 @app.route('/')
 @app.route('/index')
 def home():
-    conn = sqlite3.connect('miu_connect.db')
+    conn = get_db()
     cursor = conn.cursor()
-    cursor.execute('SELECT lecturer, date, reason, created_at FROM bookings ORDER BY id DESC LIMIT 3')
+    cursor.execute(
+        'SELECT lecturer, date, time_slot, reason FROM bookings ORDER BY id DESC LIMIT 3'
+    )
     recent_bookings = cursor.fetchall()
+    cursor.execute('SELECT fullname, program FROM profile WHERE id = 1')
+    student = cursor.fetchone()
     conn.close()
-    return render_template('index.html', bookings=recent_bookings)
+    return render_template('index.html', bookings=recent_bookings, student=student)
+
 
 @app.route('/booking', methods=['GET', 'POST'])
 def booking():
-    lecturers = [
-        {"id": "Mr-Kalinaki-Hussein", "name": "Mr. Kalinaki Hussein (Database Systems)"},
-        {"id": "Dr-Jill", "name": "Dr. Jill (Operating Systems, Computer Repair and Maintainance)"},
-        {"id": "Mrs-Rahmah", "name": "Mrs. Rahmah (Computational Mathematics)"},
-        {"id": "Mr-Daglous", "name": "Mr. Daglous (Structured Programming)"},
-        {"id": "Mr-Micheal", "name": "Mr. Micheal (Discrete Mathematics, System Analysis and Design)"},
-        {"id": "Eng-Mubiru", "name": "Eng. Mubiru (Web Design Using Asp.Net)"},
-        {"id": "Mr-Ivan", "name": "Mr. Ivan (Web Designing, Embedded Systems)"},
-        {"id": "Mrs-Charlotte", "name": "Mrs. Charlotte (Research Methodolgy)"},
-        {"id": "Mr-Emmanuel", "name": "Mr. Emmanuel (Computer Literacy)"},
-        {"id": "Mr-Kenneth", "name": "Mr. Kenneth (Python)"},
-        {"id": "Mr-Buyondo-Hamza", "name": "Mr. Buyondo Hamza (Entrepreneurship)"},
-        {"id": "Mr-Arafat", "name": "Mr. Arafat SSekitto (Probability and Statistics)"},
-        {"id": "Mr-Mulangira", "name": "Mr. Mulangira (Communication Skills)"}
-    ]
     success = False
+    error = None
+    today = dt_date.today().isoformat()
+
     if request.method == 'POST':
-        lecturer = request.form.get('lecturer')
-        date = request.form.get('date')
-        time_slot = request.form.get('time')
-        reason = request.form.get('reason')
+        lecturer = request.form.get('lecturer', '').strip()
+        date = request.form.get('date', '').strip()
+        time_slot = request.form.get('time', '').strip()
+        reason = request.form.get('reason', '').strip()
 
-        init_db()
+        if not lecturer or not date or not time_slot or not reason:
+            error = "All fields are required to schedule a consultation."
+        elif date < today:
+            error = "You cannot book a consultation for a past date. Please choose today or a future date."
+        else:
+            conn = get_db()
+            cursor = conn.cursor()
+            cursor.execute(
+                'SELECT id FROM bookings WHERE lecturer = ? AND date = ? AND time_slot = ?',
+                (lecturer, date, time_slot)
+            )
+            existing = cursor.fetchone()
+            if existing:
+                error = f"{lecturer} is already booked on {date} at {time_slot}. Please pick a different time slot or date."
+            else:
+                cursor.execute(
+                    'INSERT INTO bookings (lecturer, date, time_slot, reason) VALUES (?, ?, ?, ?)',
+                    (lecturer, date, time_slot, reason)
+                )
+                conn.commit()
+                success = True
+            conn.close()
 
-        conn = sqlite3.connect('miu_connect.db')
-        cursor = conn.cursor()
-        cursor.execute(
-            'INSERT INTO bookings (lecturer, date, time_slot, reason) VALUES (?, ?, ?, ?)',
-            (lecturer, date, time_slot, reason)
-        )
-        conn.commit()
-        conn.close()
-        print(f"Saved to DB: Lecturer - {lecturer}, Date - {date}, Time - {time_slot}, Reason - {reason}")
+    return render_template('booking.html', success=success, error=error, lecturers=LECTURERS, today=today)
 
-        success = True
-    return render_template('booking.html', success=success, lecturers=lecturers)
 
 @app.route('/my-bookings')
 def my_bookings():
-    conn = sqlite3.connect('miu_connect.db')
+    conn = get_db()
     cursor = conn.cursor()
-    cursor.execute('SELECT id, lecturer, date, reason, created_at FROM bookings ORDER BY id DESC')
+    cursor.execute(
+        'SELECT id, lecturer, date, time_slot, reason, created_at FROM bookings ORDER BY id DESC'
+    )
     bookings = cursor.fetchall()
     conn.close()
     return render_template('my_bookings.html', bookings=bookings)
 
+
 @app.route('/delete-booking/<int:booking_id>', methods=['POST'])
 def delete_booking(booking_id):
-    conn = sqlite3.connect('miu_connect.db')
+    conn = get_db()
     cursor = conn.cursor()
     cursor.execute('DELETE FROM bookings WHERE id = ?', (booking_id,))
     conn.commit()
     conn.close()
     return redirect(url_for('my_bookings'))
 
+
 @app.route('/resources')
 def resources():
-    conn = sqlite3.connect('miu_connect.db')
+    conn = get_db()
     cursor = conn.cursor()
     cursor.execute('SELECT id, title, course, filename FROM resources')
     all_resources = cursor.fetchall()
     conn.close()
     return render_template('resources.html', resources=all_resources)
 
-@app.route('/messages')
-def messages():
-    return render_template('messages.html')
 
-@app.route('/profile')
+@app.route('/messages', methods=['GET', 'POST'])
+def messages():
+    conn = get_db()
+    cursor = conn.cursor()
+    sent = False
+
+    if request.method == 'POST':
+        recipient = request.form.get('recipient', '').strip()
+        subject = request.form.get('subject', '').strip()
+        body = request.form.get('body', '').strip()
+
+        if recipient and subject and body:
+            sent_at = datetime.now().strftime('%b %d, %Y %I:%M %p')
+            cursor.execute(
+                'INSERT INTO student_messages (recipient, subject, body, sent_at) VALUES (?, ?, ?, ?)',
+                (recipient, subject, body, sent_at)
+            )
+            conn.commit()
+            sent = True
+
+    cursor.execute('SELECT id, title, sender, body, posted_at FROM messages ORDER BY id DESC')
+    announcements = cursor.fetchall()
+    cursor.execute('SELECT id, recipient, subject, body, sent_at FROM student_messages ORDER BY id DESC')
+    sent_messages = cursor.fetchall()
+    conn.close()
+    return render_template(
+        'messages.html',
+        messages=announcements,
+        sent_messages=sent_messages,
+        lecturers=LECTURERS,
+        sent=sent
+    )
+
+
+@app.route('/delete-message/<int:msg_id>', methods=['POST'])
+def delete_message(msg_id):
+    conn = get_db()
+    cursor = conn.cursor()
+    cursor.execute('DELETE FROM student_messages WHERE id = ?', (msg_id,))
+    conn.commit()
+    conn.close()
+    return redirect(url_for('messages'))
+
+
+@app.route('/profile', methods=['GET', 'POST'])
 def profile():
-    return render_template('profile.html')
+    conn = get_db()
+    cursor = conn.cursor()
+    saved = False
+
+    if request.method == 'POST':
+        fullname = request.form.get('fullname', '').strip()
+        email = request.form.get('email', '').strip()
+        program = request.form.get('program', '').strip()
+        year_sem = request.form.get('year', '').strip()
+
+        if fullname and email:
+            cursor.execute(
+                'UPDATE profile SET fullname = ?, email = ?, program = ?, year_sem = ? WHERE id = 1',
+                (fullname, email, program, year_sem)
+            )
+            conn.commit()
+            saved = True
+
+    cursor.execute('SELECT fullname, email, program, year_sem FROM profile WHERE id = 1')
+    student = cursor.fetchone()
+    conn.close()
+    return render_template('profile.html', student=student, saved=saved)
+
 
 if __name__ == '__main__':
     init_db()

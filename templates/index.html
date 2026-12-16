@@ -25,8 +25,8 @@
     <div class="main-content">
         <header>
             <div class="user-welcome">
-                <h1>Welcome Back</h1>
-                <p>Computer Science Student | Metropolitan International University</p>
+                <h1>Welcome Back{% if student %}, {{ student['fullname'] }}{% endif %}</h1>
+                <p>{% if student %}{{ student['program'] }}{% else %}Computer Science Student{% endif %} | Metropolitan International University</p>
             </div>
         </header>
         <div class="dashboard-grid">
@@ -63,15 +63,17 @@
                         <tr style="border-bottom: 2px solid #ccc; text-align: left;">
                             <th style="padding: 8px;">Lecturer</th>
                             <th style="padding: 8px;">Date</th>
+                            <th style="padding: 8px;">Time Slot</th>
                             <th style="padding: 8px;">Reason</th>
                         </tr>
                     </thead>
                     <tbody>
                         {% for row in bookings %}
                         <tr style="border-bottom: 1px solid #eee;">
-                            <td style="padding: 8px;">{{ row[0] }}</td>
-                            <td style="padding: 8px;">{{ row[1] }}</td>
-                            <td style="padding: 8px;">{{ row[2] }}</td>
+                            <td style="padding: 8px;">{{ row['lecturer'] }}</td>
+                            <td style="padding: 8px;">{{ row['date'] }}</td>
+                            <td style="padding: 8px;">{{ row['time_slot'] or 'N/A' }}</td>
+                            <td style="padding: 8px;">{{ row['reason'] }}</td>
                         </tr>
                         {% endfor %}
                     </tbody>
