@@ -1,8 +1,10 @@
 import sqlite3
 from datetime import date as dt_date, datetime
-from flask import Flask, render_template, request, redirect, url_for
+from functools import wraps
+from flask import Flask, render_template, request, redirect, url_for, session
 
 app = Flask(__name__)
+app.secret_key = 'miu_connect_secret_key_2026'
 
 DB_NAME = 'miu_connect.db'
 
@@ -20,6 +22,12 @@ LECTURERS = [
     {"id": "Mr-Buyondo-Hamza", "name": "Mr. Buyondo Hamza (Entrepreneurship)"},
     {"id": "Mr-Arafat", "name": "Mr. Arafat SSekitto (Probability and Statistics)"},
     {"id": "Mr-Mulangira", "name": "Mr. Mulangira (Communication Skills)"}
+]
+
+TIME_SLOTS = [
+    "10:00 AM - 11:00 AM",
+    "2:00 PM - 3:00 PM",
+    "4:00 PM - 5:00 PM"
 ]
 
 
@@ -140,26 +148,34 @@ def init_db():
             )
         )
 
-    # 6. Student Profile table
+    # 6. Student Profile table (with password column for login)
     cursor.execute('''
         CREATE TABLE IF NOT EXISTS profile (
             id INTEGER PRIMARY KEY CHECK (id = 1),
             fullname TEXT NOT NULL,
             email TEXT NOT NULL,
             program TEXT NOT NULL,
-            year_sem TEXT NOT NULL
+            year_sem TEXT NOT NULL,
+            password TEXT NOT NULL DEFAULT 'miu2026'
         )
     ''')
+
+    # Add password column if upgrading an existing profile table
+    cursor.execute("PRAGMA table_info(profile)")
+    columns = [col[1] for col in cursor.fetchall()]
+    if 'password' not in columns:
+        cursor.execute("ALTER TABLE profile ADD COLUMN password TEXT NOT NULL DEFAULT 'miu2026'")
 
     cursor.execute('SELECT COUNT(*) FROM profile')
     if cursor.fetchone()[0] == 0:
         cursor.execute(
-            'INSERT INTO profile (id, fullname, email, program, year_sem) VALUES (1, ?, ?, ?, ?)',
+            'INSERT INTO profile (id, fullname, email, program, year_sem, password) VALUES (1, ?, ?, ?, ?, ?)',
             (
                 'Kazibwe Amuza',
                 'kazibwe.amuza@miu.ac.ug',
                 'Bachelor of Computer Science (Weekend Program)',
-                'Year 2, Semester 1'
+                'Year 2, Semester 1',
+                'miu2026'
             )
         )
 
@@ -167,8 +183,48 @@ def init_db():
     conn.close()
 
 
+def login_required(f):
+    @wraps(f)
+    def decorated_function(*args, **kwargs):
+        if not session.get('logged_in'):
+            return redirect(url_for('login'))
+        return f(*args, **kwargs)
+    return decorated_function
+
+
+@app.route('/login', methods=['GET', 'POST'])
+def login():
+    conn = get_db()
+    cursor = conn.cursor()
+    cursor.execute('SELECT email, password FROM profile WHERE id = 1')
+    student = cursor.fetchone()
+    conn.close()
+
+    error = None
+    default_email = student['email'] if student else 'kazibwe.amuza@miu.ac.ug'
+
+    if request.method == 'POST':
+        email = request.form.get('email', '').strip()
+        password = request.form.get('password', '').strip()
+
+        if student and email.lower() == student['email'].lower() and password == student['password']:
+            session['logged_in'] = True
+            return redirect(url_for('home'))
+        else:
+            error = "Invalid university email or password. (Default password: miu2026)"
+
+    return render_template('login.html', error=error, default_email=default_email)
+
+
+@app.route('/logout')
+def logout():
+    session.clear()
+    return redirect(url_for('login'))
+
+
 @app.route('/')
 @app.route('/index')
+@login_required
 def home():
     conn = get_db()
     cursor = conn.cursor()
@@ -183,6 +239,7 @@ def home():
 
 
 @app.route('/booking', methods=['GET', 'POST'])
+@login_required
 def booking():
     success = False
     error = None
@@ -221,6 +278,7 @@ def booking():
 
 
 @app.route('/my-bookings')
+@login_required
 def my_bookings():
     conn = get_db()
     cursor = conn.cursor()
@@ -232,7 +290,61 @@ def my_bookings():
     return render_template('my_bookings.html', bookings=bookings)
 
 
+@app.route('/edit-booking/<int:booking_id>', methods=['GET', 'POST'])
+@login_required
+def edit_booking(booking_id):
+    conn = get_db()
+    cursor = conn.cursor()
+    cursor.execute('SELECT id, lecturer, date, time_slot, reason FROM bookings WHERE id = ?', (booking_id,))
+    item = cursor.fetchone()
+
+    if not item:
+        conn.close()
+        return redirect(url_for('my_bookings'))
+
+    error = None
+    today = dt_date.today().isoformat()
+
+    if request.method == 'POST':
+        lecturer = request.form.get('lecturer', '').strip()
+        date = request.form.get('date', '').strip()
+        time_slot = request.form.get('time', '').strip()
+        reason = request.form.get('reason', '').strip()
+
+        if not lecturer or not date or not time_slot or not reason:
+            error = "All fields are required."
+        elif date < today:
+            error = "You cannot reschedule a consultation to a past date."
+        else:
+            cursor.execute(
+                'SELECT id FROM bookings WHERE lecturer = ? AND date = ? AND time_slot = ? AND id != ?',
+                (lecturer, date, time_slot, booking_id)
+            )
+            conflict = cursor.fetchone()
+            if conflict:
+                error = f"{lecturer} is already booked on {date} at {time_slot}. Choose another slot."
+            else:
+                cursor.execute(
+                    'UPDATE bookings SET lecturer = ?, date = ?, time_slot = ?, reason = ? WHERE id = ?',
+                    (lecturer, date, time_slot, reason, booking_id)
+                )
+                conn.commit()
+                conn.close()
+                return redirect(url_for('my_bookings'))
+
+    conn.close()
+    return render_template(
+        'edit_booking.html',
+        booking=item,
+        lecturers=LECTURERS,
+        time_slots=TIME_SLOTS,
+        today=today,
+        error=error
+    )
+
+
 @app.route('/delete-booking/<int:booking_id>', methods=['POST'])
+@login_required
 def delete_booking(booking_id):
     conn = get_db()
     cursor = conn.cursor()
@@ -243,6 +355,7 @@ def delete_booking(booking_id):
 
 
 @app.route('/resources')
+@login_required
 def resources():
     conn = get_db()
     cursor = conn.cursor()
@@ -253,6 +366,7 @@ def resources():
 
 
 @app.route('/messages', methods=['GET', 'POST'])
+@login_required
 def messages():
     conn = get_db()
     cursor = conn.cursor()
@@ -287,6 +401,7 @@ def messages():
 
 
 @app.route('/delete-message/<int:msg_id>', methods=['POST'])
+@login_required
 def delete_message(msg_id):
     conn = get_db()
     cursor = conn.cursor()
@@ -297,6 +412,7 @@ def delete_message(msg_id):
 
 
 @app.route('/groups', methods=['GET', 'POST'])
+@login_required
 def groups():
     conn = get_db()
     cursor = conn.cursor()
@@ -324,6 +440,7 @@ def groups():
 
 
 @app.route('/delete-group/<int:group_id>', methods=['POST'])
+@login_required
 def delete_group(group_id):
     conn = get_db()
     cursor = conn.cursor()
@@ -334,6 +451,7 @@ def delete_group(group_id):
 
 
 @app.route('/profile', methods=['GET', 'POST'])
+@login_required
 def profile():
     conn = get_db()
     cursor = conn.cursor()
@@ -344,12 +462,19 @@ def profile():
         email = request.form.get('email', '').strip()
         program = request.form.get('program', '').strip()
         year_sem = request.form.get('year', '').strip()
+        new_password = request.form.get('password', '').strip()
 
         if fullname and email:
-            cursor.execute(
-                'UPDATE profile SET fullname = ?, email = ?, program = ?, year_sem = ? WHERE id = 1',
-                (fullname, email, program, year_sem)
-            )
+            if new_password:
+                cursor.execute(
+                    'UPDATE profile SET fullname = ?, email = ?, program = ?, year_sem = ?, password = ? WHERE id = 1',
+                    (fullname, email, program, year_sem, new_password)
+                )
+            else:
+                cursor.execute(
+                    'UPDATE profile SET fullname = ?, email = ?, program = ?, year_sem = ? WHERE id = 1',
+                    (fullname, email, program, year_sem)
+                )
             conn.commit()
             saved = True
 
